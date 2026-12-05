@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CrowdSense</string>
+    <string name="notification_channel_name">CrowdSense Live Scanning</string>
+    <string name="notification_channel_description">Shows live on-device crowd estimation status while scanning is active.</string>
+    <string name="action_stop_scan">Stop</string>
+</resources>
