@@ -17,6 +17,7 @@ data class VenueProfileEntity(
     val coverage: Double,
     val coverageUncertainty: Double,
     val isCalibrated: Boolean,
+    val calibrationSampleCount: Int = 0,
     val classWeightMultipliersJson: String,
     val baselineFingerprintsJson: String,
     val updatedAtMs: Long
@@ -50,6 +51,7 @@ data class VenueProfileEntity(
             coverage = coverage,
             coverageUncertainty = coverageUncertainty,
             isCalibrated = isCalibrated,
+            calibrationSampleCount = calibrationSampleCount,
             classWeightMultipliers = weights,
             baselineFingerprints = baselines,
             updatedAtMs = updatedAtMs
@@ -70,6 +72,7 @@ data class VenueProfileEntity(
                 coverage = profile.coverage,
                 coverageUncertainty = profile.coverageUncertainty,
                 isCalibrated = profile.isCalibrated,
+                calibrationSampleCount = profile.calibrationSampleCount,
                 classWeightMultipliersJson = weightsObj.toString(),
                 baselineFingerprintsJson = baselinesArr.toString(),
                 updatedAtMs = profile.updatedAtMs

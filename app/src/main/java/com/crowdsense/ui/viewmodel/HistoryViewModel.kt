@@ -17,8 +17,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+enum class HistoryRange(val label: String, val durationMs: Long) {
+    DAY("Day", 24L * 60L * 60_000L),
+    WEEK("Week", 7L * 24L * 60L * 60_000L)
+}
+
+data class HistorySummary(
+    val averagePeople: Double,
+    val peakCount: Int,
+    val peakTimestampMs: Long,
+    val quietestCount: Int,
+    val quietestTimestampMs: Long
+)
+
 data class HistoryUiState(
+    val selectedRange: HistoryRange = HistoryRange.DAY,
     val snapshots: List<HistorySnapshotEntity> = emptyList(),
+    val totalSnapshotCount: Int = 0,
+    val summary: HistorySummary? = null,
     val message: String? = null
 )
 
@@ -27,14 +43,42 @@ class HistoryViewModel @Inject constructor(
     private val repository: CrowdRepository
 ) : ViewModel() {
 
+    private val selectedRange = MutableStateFlow(HistoryRange.DAY)
     private val message = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<HistoryUiState> = combine(
         repository.historySnapshots,
+        selectedRange,
         message
-    ) { snapshots, msg ->
-        HistoryUiState(snapshots = snapshots, message = msg)
+    ) { allSnapshots, range, msg ->
+        val cutoffMs = System.currentTimeMillis() - range.durationMs
+        val filtered = allSnapshots.filter { it.timestampMs >= cutoffMs }
+        val summary = if (filtered.isEmpty()) {
+            null
+        } else {
+            val avg = filtered.map { it.estimatedPeople }.average()
+            val peak = filtered.maxBy { it.estimatedPeople }
+            val quietest = filtered.minBy { it.estimatedPeople }
+            HistorySummary(
+                averagePeople = avg,
+                peakCount = peak.estimatedPeople,
+                peakTimestampMs = peak.timestampMs,
+                quietestCount = quietest.estimatedPeople,
+                quietestTimestampMs = quietest.timestampMs
+            )
+        }
+        HistoryUiState(
+            selectedRange = range,
+            snapshots = filtered,
+            totalSnapshotCount = allSnapshots.size,
+            summary = summary,
+            message = msg
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
+
+    fun selectRange(range: HistoryRange) {
+        selectedRange.value = range
+    }
 
     fun clearHistory() {
         viewModelScope.launch {

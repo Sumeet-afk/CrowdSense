@@ -17,3 +17,6 @@ enum class CrowdTab(
     HISTORY("history", "History", Icons.Filled.History),
     SETTINGS("settings", "Settings", Icons.Filled.Settings)
 }
+
+const val GUIDE_ROUTE = "guide"
+

@@ -27,6 +27,7 @@ import com.crowdsense.domain.model.DeviceClass
 import com.crowdsense.domain.model.LinkDecision
 import com.crowdsense.domain.model.PersonCluster
 import com.crowdsense.domain.model.Track
+import com.crowdsense.ui.components.ProximityMapCard
 import com.crowdsense.ui.viewmodel.InsightsViewModel
 import java.util.Locale
 
@@ -44,6 +45,13 @@ fun InsightsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            ProximityMapCard(
+                clusters = state.clusters,
+                tracksById = state.tracksById
+            )
+        }
+
+        item {
             Text(
                 text = "Person Clusters (${state.clusters.size})",
                 style = MaterialTheme.typography.titleMedium
@@ -52,8 +60,13 @@ fun InsightsScreen(
 
         if (state.clusters.isEmpty()) {
             item {
+                val msg = if (state.isScanning) {
+                    "Listening for nearby devices. Keep scanning for at least 8 seconds so passers-by are filtered out and person clusters appear here."
+                } else {
+                    "Go to the Live tab and tap Start Scan. After a few seconds, detected people and their attached devices (watch, earbuds, laptop) will appear here."
+                }
                 Text(
-                    text = "No person clusters yet. Start scanning to inspect device clustering.",
+                    text = msg,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -80,8 +93,13 @@ fun InsightsScreen(
 
         if (state.allTracks.isEmpty()) {
             item {
+                val msg = if (state.isScanning) {
+                    "Waiting for nearby Bluetooth or Wi-Fi advertisements. Make sure Bluetooth and Location are enabled on this phone."
+                } else {
+                    "Tap Start Scan on the Live tab to inspect individual signal tracks, RSSI smoothing, device classifications, and filter flags."
+                }
                 Text(
-                    text = "No tracks observed in the current session.",
+                    text = msg,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -103,7 +121,7 @@ fun InsightsScreen(
         if (state.linkDecisions.isEmpty()) {
             item {
                 Text(
-                    text = "No MAC-rotation handoff decisions logged yet.",
+                    text = "While scanning is active, any Bluetooth MAC-rotation handoff attempts (accepted or rejected) will be logged here.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

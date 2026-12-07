@@ -1,16 +1,35 @@
 package com.crowdsense.domain.model
 
 enum class RangePreset(val label: String, val thresholdDbm: Int) {
-    CLOSE("Close (-70 dBm)", -70),
-    MEDIUM("Medium (-80 dBm)", -80),
-    WIDE("Wide (-90 dBm)", -90),
+    CLOSE("Small room (-70 dBm)", -70),
+    MEDIUM("Hall (-80 dBm)", -80),
+    WIDE("Open area (-90 dBm)", -90),
     CUSTOM("Custom", -80)
+}
+
+enum class VenueTemplate(
+    val label: String,
+    val scanWindowSeconds: Int,
+    val dwellSeconds: Int,
+    val rangePreset: RangePreset
+) {
+    CLASSROOM("Classroom", scanWindowSeconds = 120, dwellSeconds = 15, rangePreset = RangePreset.MEDIUM),
+    SHOP("Shop", scanWindowSeconds = 60, dwellSeconds = 5, rangePreset = RangePreset.CLOSE),
+    EVENT("Event", scanWindowSeconds = 150, dwellSeconds = 10, rangePreset = RangePreset.WIDE),
+    OFFICE("Office", scanWindowSeconds = 180, dwellSeconds = 12, rangePreset = RangePreset.MEDIUM)
 }
 
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
     LIGHT("Light"),
     DARK("Dark")
+}
+
+enum class HistoryRetention(val label: String, val durationMs: Long?) {
+    HOURS_24("24 hours", 24L * 60L * 60L * 1000L),
+    DAYS_7("7 days", 7L * 24L * 60L * 60L * 1000L),
+    DAYS_30("30 days", 30L * 24L * 60L * 60L * 1000L),
+    FOREVER("Forever", null)
 }
 
 data class PresenceConfig(
@@ -58,8 +77,10 @@ data class ScanSettings(
     val showGroupBreakdown: Boolean = true,
     val groupModeEnabled: Boolean = false,
     val learningModeEnabled: Boolean = false,
+    val demoModeEnabled: Boolean = false,
     val manualHeadcountOverride: Int? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val historyRetention: HistoryRetention = HistoryRetention.DAYS_30,
     val activeVenueId: String = "default",
     val classExistenceProbs: Map<DeviceClass, Double> = defaultClassExistenceProbs(),
     val densityThresholds: DensityThresholds = DensityThresholds()

@@ -62,8 +62,9 @@ fun EstimateChart(
                 .padding(bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            val maxInt = maxY.toInt()
             Text(
-                text = "Max: ${maxY.toInt()} people",
+                text = "Max: $maxInt ${if (maxInt == 1) "person" else "people"}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

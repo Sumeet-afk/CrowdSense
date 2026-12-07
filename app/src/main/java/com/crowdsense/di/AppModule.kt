@@ -33,7 +33,9 @@ object AppModule {
             context,
             CrowdSenseDatabase::class.java,
             "crowdsense.db"
-        ).fallbackToDestructiveMigration(dropAllTables = true).build()
+        ).addMigrations(CrowdSenseDatabase.MIGRATION_1_2)
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
 
     @Provides
     fun provideHistoryDao(db: CrowdSenseDatabase): HistoryDao = db.historyDao()

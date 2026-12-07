@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.crowdsense.domain.model.DeviceClass
+import com.crowdsense.domain.model.HistoryRetention
 import com.crowdsense.domain.model.RangePreset
 import com.crowdsense.domain.model.ScanSettings
 import com.crowdsense.domain.model.ThemeMode
@@ -27,6 +28,7 @@ class PreferencesStorage @Inject constructor(
 ) {
     private object Keys {
         val CONSENT_ACCEPTED = booleanPreferencesKey("consent_accepted")
+        val WALKTHROUGH_COMPLETED = booleanPreferencesKey("walkthrough_completed")
         val SCAN_WINDOW_SEC = intPreferencesKey("scan_window_sec")
         val DWELL_SEC = intPreferencesKey("dwell_sec")
         val MIN_SIGHTINGS = intPreferencesKey("min_sightings")
@@ -41,9 +43,11 @@ class PreferencesStorage @Inject constructor(
         val SHOW_GROUP_BREAKDOWN = booleanPreferencesKey("show_group_breakdown")
         val GROUP_MODE_ENABLED = booleanPreferencesKey("group_mode_enabled")
         val LEARNING_MODE_ENABLED = booleanPreferencesKey("learning_mode_enabled")
+        val DEMO_MODE_ENABLED = booleanPreferencesKey("demo_mode_enabled")
         val MANUAL_OVERRIDE = intPreferencesKey("manual_override")
         val HAS_MANUAL_OVERRIDE = booleanPreferencesKey("has_manual_override")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val HISTORY_RETENTION = stringPreferencesKey("history_retention")
         val ACTIVE_VENUE_ID = stringPreferencesKey("active_venue_id")
         val PROB_PHONE = doublePreferencesKey("prob_phone")
         val PROB_WEARABLE = doublePreferencesKey("prob_wearable")
@@ -54,6 +58,10 @@ class PreferencesStorage @Inject constructor(
 
     val consentAccepted: Flow<Boolean> = context.crowdSenseDataStore.data.map { prefs ->
         prefs[Keys.CONSENT_ACCEPTED] ?: false
+    }
+
+    val walkthroughCompleted: Flow<Boolean> = context.crowdSenseDataStore.data.map { prefs ->
+        prefs[Keys.WALKTHROUGH_COMPLETED] ?: false
     }
 
     val settings: Flow<ScanSettings> = context.crowdSenseDataStore.data.map { prefs ->
@@ -79,6 +87,10 @@ class PreferencesStorage @Inject constructor(
             null
         }
 
+        val historyRetention = prefs[Keys.HISTORY_RETENTION]?.let { name ->
+            HistoryRetention.entries.firstOrNull { it.name == name }
+        } ?: HistoryRetention.DAYS_30
+
         ScanSettings(
             scanWindowSeconds = prefs[Keys.SCAN_WINDOW_SEC] ?: 120,
             dwellSeconds = prefs[Keys.DWELL_SEC] ?: 8,
@@ -94,8 +106,10 @@ class PreferencesStorage @Inject constructor(
             showGroupBreakdown = prefs[Keys.SHOW_GROUP_BREAKDOWN] ?: true,
             groupModeEnabled = prefs[Keys.GROUP_MODE_ENABLED] ?: false,
             learningModeEnabled = prefs[Keys.LEARNING_MODE_ENABLED] ?: false,
+            demoModeEnabled = prefs[Keys.DEMO_MODE_ENABLED] ?: false,
             manualHeadcountOverride = manualOverride,
             themeMode = themeMode,
+            historyRetention = historyRetention,
             activeVenueId = prefs[Keys.ACTIVE_VENUE_ID] ?: "default",
             classExistenceProbs = probs
         )
@@ -103,6 +117,10 @@ class PreferencesStorage @Inject constructor(
 
     suspend fun setConsentAccepted(accepted: Boolean) {
         context.crowdSenseDataStore.edit { it[Keys.CONSENT_ACCEPTED] = accepted }
+    }
+
+    suspend fun setWalkthroughCompleted(completed: Boolean) {
+        context.crowdSenseDataStore.edit { it[Keys.WALKTHROUGH_COMPLETED] = completed }
     }
 
     suspend fun updateSettings(transform: (ScanSettings) -> ScanSettings) {
@@ -124,6 +142,7 @@ class PreferencesStorage @Inject constructor(
                 showGroupBreakdown = prefs[Keys.SHOW_GROUP_BREAKDOWN] ?: true,
                 groupModeEnabled = prefs[Keys.GROUP_MODE_ENABLED] ?: false,
                 learningModeEnabled = prefs[Keys.LEARNING_MODE_ENABLED] ?: false,
+                demoModeEnabled = prefs[Keys.DEMO_MODE_ENABLED] ?: false,
                 manualHeadcountOverride = if (prefs[Keys.HAS_MANUAL_OVERRIDE] == true) {
                     prefs[Keys.MANUAL_OVERRIDE]
                 } else {
@@ -132,6 +151,9 @@ class PreferencesStorage @Inject constructor(
                 themeMode = prefs[Keys.THEME_MODE]?.let { name ->
                     ThemeMode.entries.firstOrNull { it.name == name }
                 } ?: ThemeMode.SYSTEM,
+                historyRetention = prefs[Keys.HISTORY_RETENTION]?.let { name ->
+                    HistoryRetention.entries.firstOrNull { it.name == name }
+                } ?: HistoryRetention.DAYS_30,
                 activeVenueId = prefs[Keys.ACTIVE_VENUE_ID] ?: "default",
                 classExistenceProbs = mapOf(
                     DeviceClass.PHONE to (prefs[Keys.PROB_PHONE] ?: 0.95),
@@ -156,6 +178,7 @@ class PreferencesStorage @Inject constructor(
             prefs[Keys.SHOW_GROUP_BREAKDOWN] = next.showGroupBreakdown
             prefs[Keys.GROUP_MODE_ENABLED] = next.groupModeEnabled
             prefs[Keys.LEARNING_MODE_ENABLED] = next.learningModeEnabled
+            prefs[Keys.DEMO_MODE_ENABLED] = next.demoModeEnabled
             if (next.manualHeadcountOverride != null) {
                 prefs[Keys.HAS_MANUAL_OVERRIDE] = true
                 prefs[Keys.MANUAL_OVERRIDE] = next.manualHeadcountOverride
@@ -164,6 +187,7 @@ class PreferencesStorage @Inject constructor(
                 prefs.remove(Keys.MANUAL_OVERRIDE)
             }
             prefs[Keys.THEME_MODE] = next.themeMode.name
+            prefs[Keys.HISTORY_RETENTION] = next.historyRetention.name
             prefs[Keys.ACTIVE_VENUE_ID] = next.activeVenueId
             prefs[Keys.PROB_PHONE] = next.classExistenceProbs[DeviceClass.PHONE] ?: 0.95
             prefs[Keys.PROB_WEARABLE] = next.classExistenceProbs[DeviceClass.WEARABLE] ?: 0.70

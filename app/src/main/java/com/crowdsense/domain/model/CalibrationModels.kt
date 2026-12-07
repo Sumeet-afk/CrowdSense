@@ -22,6 +22,7 @@ data class VenueProfile(
     val coverage: Double = 0.6,
     val coverageUncertainty: Double = 0.12,
     val isCalibrated: Boolean = false,
+    val calibrationSampleCount: Int = 0,
     val classWeightMultipliers: Map<DeviceClass, Double> = emptyMap(),
     val baselineFingerprints: Set<String> = emptySet(),
     val updatedAtMs: Long = 0L

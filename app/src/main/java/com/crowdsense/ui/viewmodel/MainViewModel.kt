@@ -24,9 +24,17 @@ class MainViewModel @Inject constructor(
         .map<Boolean, Boolean?> { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val walkthroughCompleted: StateFlow<Boolean?> = repository.walkthroughCompleted
+        .map<Boolean, Boolean?> { it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val themeMode: StateFlow<ThemeMode> = repository.settings
         .map { it.themeMode }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+
+    val demoModeEnabled: StateFlow<Boolean> = repository.settings
+        .map { it.demoModeEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val isScanning: StateFlow<Boolean> = repository.isScanning
 
@@ -35,6 +43,12 @@ class MainViewModel @Inject constructor(
     fun acceptConsent() {
         viewModelScope.launch {
             repository.setConsentAccepted(true)
+        }
+    }
+
+    fun completeWalkthrough() {
+        viewModelScope.launch {
+            repository.setWalkthroughCompleted(true)
         }
     }
 

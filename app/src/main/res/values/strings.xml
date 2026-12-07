@@ -4,4 +4,194 @@
     <string name="notification_channel_name">CrowdSense Live Scanning</string>
     <string name="notification_channel_description">Shows live on-device crowd estimation status while scanning is active.</string>
     <string name="action_stop_scan">Stop</string>
+
+    <!-- Navigation & Top Bar -->
+    <string name="guide_title">Guide</string>
+    <string name="cd_open_guide">Open Guide</string>
+    <string name="cd_navigate_back">Back</string>
+    <string name="cd_more_info">More info</string>
+    <string name="action_close">Close</string>
+
+    <!-- Guide: Section Titles -->
+    <string name="guide_section_quick_start">Quick Start Checklist</string>
+    <string name="guide_section_how_it_works">How It Works</string>
+    <string name="guide_section_glossary">Glossary</string>
+    <string name="guide_section_faq">Frequently Asked Questions</string>
+    <string name="guide_section_best_practices">Best Practices</string>
+
+    <!-- Guide: Quick Start Checklist -->
+    <string name="guide_qs_1_title">1. Grant Radio &amp; Notification Permissions</string>
+    <string name="guide_qs_1_body">Allow Bluetooth Scan/Connect, Location (required by Android for radio scan results), and Notifications when prompted.</string>
+    <string name="guide_qs_2_title">2. Record an Empty Room Baseline</string>
+    <string name="guide_qs_2_body">When the room is empty, open Settings and tap Empty Room Baseline so stationary TVs, speakers, and printers are excluded.</string>
+    <string name="guide_qs_3_title">3. Place the Phone Centrally</string>
+    <string name="guide_qs_3_body">Set the phone on an unobstructed desk or counter near the middle of the space, away from metal cabinets.</string>
+    <string name="guide_qs_4_title">4. Tap Start Scan on Live</string>
+    <string name="guide_qs_4_body">Wait 10–15 seconds for the dwell filter to clear brief passers-by and cluster devices into people.</string>
+    <string name="guide_qs_5_title">5. Calibrate Your Venue (Optional)</string>
+    <string name="guide_qs_5_body">Enter the true headcount 3–10 times in the Settings Calibration Wizard to tailor coverage to your room.</string>
+
+    <!-- Guide: How It Works Diagram -->
+    <string name="guide_diagram_devices">Devices</string>
+    <string name="guide_diagram_devices_sub">BLE • Classic • Wi-Fi</string>
+    <string name="guide_diagram_filters">Filters</string>
+    <string name="guide_diagram_filters_sub">MAC link • Dwell • Static</string>
+    <string name="guide_diagram_people">People</string>
+    <string name="guide_diagram_people_sub">Clusters • Coverage CI</string>
+    <string name="guide_how_it_works_caption">1. Passive radios spot nearby advertisements (hardware addresses are salted &amp; hashed immediately).\n2. Filters link MAC rotations, smooth RSSI noise, and drop passers-by &amp; static gear.\n3. Anchors (phones) gather nearby watches/earbuds without merging people together, then divide by venue coverage for an 80% range.</string>
+
+    <!-- Guide: Glossary -->
+    <string name="guide_glossary_search_hint">Search glossary (e.g. RSSI, anchor, baseline)</string>
+    <string name="guide_glossary_empty">No glossary terms match your search.</string>
+
+    <string name="glossary_rssi_term">RSSI</string>
+    <string name="glossary_rssi_def">Received Signal Strength Indicator. Measures how loud a radio signal sounds to your phone. Closer devices usually have stronger (less negative) RSSI.</string>
+    <string name="glossary_dbm_term">dBm</string>
+    <string name="glossary_dbm_def">Decibels relative to one milliwatt—the unit used for RSSI. Values are negative: -55 dBm is very close, -80 dBm is across a room, and -95 dBm is near the edge of range.</string>
+    <string name="glossary_track_term">Track</string>
+    <string name="glossary_track_def">A continuous timeline of sightings believed to come from a single physical device, including its smoothed RSSI history and classification.</string>
+    <string name="glossary_cluster_term">Cluster</string>
+    <string name="glossary_cluster_def">One estimated person, built around an anchor device plus any secondary accessories (watch, earbuds, laptop) attached to them.</string>
+    <string name="glossary_anchor_term">Anchor</string>
+    <string name="glossary_anchor_def">A primary device (usually a confident phone) that represents one distinct person. Two active anchors can never merge into one cluster.</string>
+    <string name="glossary_coverage_term">Coverage</string>
+    <string name="glossary_coverage_def">The estimated fraction of people in a venue carrying at least one discoverable device (default 60%). Dividing detected people by coverage estimates total occupancy.</string>
+    <string name="glossary_dwell_filter_term">Dwell filter</string>
+    <string name="glossary_dwell_filter_def">Requires a device to stay visible for a minimum number of seconds and sightings (default 8 s, 3 sightings) before counting, filtering out brief passers-by.</string>
+    <string name="glossary_static_device_term">Static device</string>
+    <string name="glossary_static_device_def">A device present for over 10 minutes with almost flat signal variation (&lt; 2 dB) or identified as infrastructure (TV, speaker, printer), excluded from people counts.</string>
+    <string name="glossary_hotspot_term">Hotspot</string>
+    <string name="glossary_hotspot_def">A phone-style Wi-Fi portable hotspot detected via SSID heuristics. Android Wi-Fi scans see only access points, so hotspots act only as weak (0.3) person evidence.</string>
+    <string name="glossary_mac_rotation_term">MAC rotation</string>
+    <string name="glossary_mac_rotation_def">Modern phones periodically change their Bluetooth MAC address for privacy. CrowdSense links non-overlapping handoffs using signal fingerprints without storing raw MACs.</string>
+    <string name="glossary_baseline_term">Baseline</string>
+    <string name="glossary_baseline_def">A set of non-address device fingerprints captured via "Empty Room Baseline" so background equipment in your venue is automatically ignored later.</string>
+    <string name="glossary_calibration_term">Calibration</string>
+    <string name="glossary_calibration_def">Fitting the venue coverage factor from 3–10 real headcounts using least squares, reducing bias from walls, room size, and local device habits.</string>
+
+    <!-- Guide: FAQ -->
+    <string name="faq_q1_title">Why does it show 0 people?</string>
+    <string name="faq_q1_body">Check that Bluetooth and Location Services are enabled, permissions are granted, and Wait at least 8–10 seconds for the dwell filter. People whose phones have Bluetooth off or carry no discoverable radios are invisible until coverage scales up existing detections.</string>
+    <string name="faq_q2_title">Why does the count jump up or down?</string>
+    <string name="faq_q2_body">Radio signals bounce off people and furniture, and phones rotate MAC addresses or enter sleep intervals. CrowdSense smooths RSSI with a Kalman filter and displays an 80% range—look at the range and the 10-minute trend rather than single-second ticks.</string>
+    <string name="faq_q3_title">Why is a smartwatch or earbuds not counted separately?</string>
+    <string name="faq_q3_body">When a watch or earbud pair shares matching signal changes and timing with a nearby phone, CrowdSense attaches it to that phone\'s cluster so one person isn\'t double-counted. If all compatible phones already have a watch, a leftover watch still counts as its own candidate.</string>
+    <string name="faq_q4_title">What are the accuracy and limits?</string>
+    <string name="faq_q4_body">CrowdSense produces a probabilistic estimate, never an exact census. People without discoverable radios are unobserved, Wi-Fi scans see only access points (not client phones), and thick walls or crowds alter attenuation. Per-venue baseline and calibration greatly improve accuracy.</string>
+
+    <!-- Guide: Best Practices -->
+    <string name="bp_placement_title">Phone Placement</string>
+    <string name="bp_placement_body">• Place the phone centrally at waist-to-chest height on a table or shelf.\n• Avoid hiding it inside a metal drawer, bag, or tight against a concrete wall.\n• Keep the charger plugged in for multi-hour monitoring.</string>
+    <string name="bp_range_title">Which Range Preset to Use</string>
+    <string name="bp_range_body">• Close (-70 dBm): Small room, study booth, or single-table zone (~3–5 m).\n• Medium (-80 dBm): Typical cafe, classroom, studio, or office (~6–12 m).\n• Wide (-90 dBm): Large hall, lobby, or open floor (~15–25 m, more bleed-through from adjacent rooms).</string>
+
+    <!-- Info Sheet Explanations: Live Screen -->
+    <string name="info_live_estimate_title">Estimated People &amp; 80% Range</string>
+    <string name="info_live_estimate_body">Shows the most likely headcount (~N) after clustering devices into people and dividing by venue coverage. The 80% range accounts for uncertain devices and unobserved people without radios. Confidence (Low/Medium/High) reflects identity quality, ambiguity, and whether the venue is calibrated.</string>
+    <string name="info_live_trend_title">Last 10 Minutes Trend</string>
+    <string name="info_live_trend_body">Plots the minute-by-minute estimate line over the last 10 minutes. The shaded band around the line shows the 80% confidence interval so you can tell steady occupancy shifts from brief radio fluctuations.</string>
+    <string name="info_live_breakdown_title">Pipeline Breakdown</string>
+    <string name="info_live_breakdown_body">Raw Tracks are all observed devices; In Range pass your RSSI &amp; window limits; Filtered remain after dwell, static, tracker, and baseline removal; Clusters are estimated persons. Detected sum is divided by venue Coverage to produce the final estimate.</string>
+
+    <!-- Info Sheet Explanations: Settings Screen -->
+    <string name="info_settings_scan_window_title">Scan Window</string>
+    <string name="info_settings_scan_window_body">How long a silent device stays active in memory before expiring (default 120 s). Shorter windows react faster when people leave; longer windows smooth over infrequent BLE advertisements.</string>
+    <string name="info_settings_dwell_title">Dwell Filter</string>
+    <string name="info_settings_dwell_body">Minimum continuous time and sighting count before a new track is counted (default 8 s, 3 sightings). Increase this in hallways to ignore people walking past outside.</string>
+    <string name="info_settings_range_title">Range Preset &amp; RSSI Threshold</string>
+    <string name="info_settings_range_body">Drops signals weaker than the chosen dBm threshold. Use Close (-70 dBm) for small rooms, Medium (-80 dBm) for cafes/offices, Wide (-90 dBm) for large halls, or Custom to fine-tune.</string>
+    <string name="info_settings_sources_title">Radio Sources</string>
+    <string name="info_settings_sources_body">BLE is the primary source for phones, watches, and earbuds. Classic BT helps spot legacy audio/headsets. Wi-Fi only detects portable phone hotspots and venue AP fingerprints (Android cannot see Wi-Fi clients).</string>
+    <string name="info_settings_static_title">Exclude Static Infrastructure</string>
+    <string name="info_settings_static_body">Automatically excludes TVs, speakers, printers, beacons, and any device stationary for over 10 minutes with &lt; 2 dB signal variation so fixed equipment is never counted as people.</string>
+    <string name="info_settings_trackers_title">Include Trackers</string>
+    <string name="info_settings_trackers_body">Off by default. Tags like AirTag, SmartTag, or Tile usually stay on keys or bags rather than reliably representing one person each, so keeping this off avoids double counting.</string>
+    <string name="info_settings_group_breakdown_title">Show Group Breakdown</string>
+    <string name="info_settings_group_breakdown_body">Shows informational "Group of N" badges when multiple phones arrive together and move with highly correlated RSSI. Each person in the group is still counted individually.</string>
+    <string name="info_settings_venue_title">Venue Profiles &amp; Coverage</string>
+    <string name="info_settings_venue_body">Stores a separate coverage percentage, uncertainty, and baseline for each room or venue. Only shows "Calibrated" after you run Fit Coverage in the Calibration Wizard.</string>
+    <string name="info_settings_baseline_title">Empty Room Baseline</string>
+    <string name="info_settings_baseline_body">Captures non-address radio fingerprints of devices currently visible when the room is empty (such as printers, routers, or smart TVs) and excludes them in future scans.</string>
+    <string name="info_settings_calibration_title">Calibration Wizard</string>
+    <string name="info_settings_calibration_body">Enter the true number of people in the room 3–10 times while scanning, then tap Fit Coverage. CrowdSense fits the venue coverage fraction by least squares and shows before/after error.</string>
+    <string name="info_settings_learning_title">Online Learning Mode</string>
+    <string name="info_settings_learning_body">When enabled, using "Actual count" on the Live tab smoothly adjusts the active venue\'s coverage factor using an exponential moving update.</string>
+    <string name="info_settings_manual_override_title">Manual Headcount Override</string>
+    <string name="info_settings_manual_override_body">Pins a known exact count on the Live screen (useful during events or capacity checks) until cleared.</string>
+    <string name="info_settings_attach_title">Secondary Attach Threshold</string>
+    <string name="info_settings_attach_body">Minimum affinity score (0.35–0.90) required to attach a watch, earbud set, or laptop to a nearby phone anchor. Higher values keep more secondary devices as separate candidates.</string>
+    <string name="info_settings_class_probs_title">Class Existence Probabilities</string>
+    <string name="info_settings_class_probs_body">Probability weight assigned to each unattached cluster anchor (e.g., Phone 0.95, Watch 0.70, Unknown 0.40) when summing detected people.</string>
+    <string name="info_settings_group_mode_title">Group Mode (Offline P2P)</string>
+    <string name="info_settings_group_mode_body">Optional and off by default. Uses offline Google Nearby Connections (P2P_CLUSTER) so multiple opted-in CrowdSense phones share only salted short-lived hashes and counts to cover larger spaces.</string>
+    <string name="info_settings_retention_title">Keep History For</string>
+    <string name="info_settings_retention_body">Controls how long 1-minute aggregate snapshots stay in the local Room database. Older snapshots are pruned on app start and once every 24 hours.</string>
+
+    <!-- Live Screen -->
+    <string name="live_status_live">LIVE</string>
+    <string name="live_status_idle">STANDBY</string>
+    <string name="live_updated_seconds_ago">Updated %1$ds ago</string>
+    <string name="live_updated_minutes_ago">Updated %1$dm %2$ds ago</string>
+    <string name="live_person_singular">person</string>
+    <string name="live_person_plural">people</string>
+    <string name="live_confidence_badge">%1$s confidence</string>
+    <string name="live_range_subtitle">80%% range: %1$d to %2$d</string>
+    <string name="live_manual_override_subtitle">Manual headcount override active</string>
+    <string name="live_start_scan">Start Scan</string>
+    <string name="live_stop_scan">Stop Scan</string>
+    <string name="live_actual_count">Actual count</string>
+    <string name="live_clear_override">Clear manual override</string>
+    <string name="live_trend_title">Last 10 Minutes Trend</string>
+    <string name="live_summary_title">Live Summary</string>
+    <string name="live_tile_devices_seen">Devices seen</string>
+    <string name="live_tile_in_range">In range</string>
+    <string name="live_tile_people">People</string>
+    <string name="live_tile_groups">Groups</string>
+    <string name="live_details_title">Details</string>
+    <string name="live_active_devices_by_class">Active Devices by Class</string>
+
+    <!-- Setup Health Check Card -->
+    <string name="health_check_title">Setup health check</string>
+    <string name="health_check_issues_summary">%1$d of %2$d items need attention</string>
+    <string name="health_check_bt_on">Bluetooth is on</string>
+    <string name="health_check_location_on">Location services on</string>
+    <string name="health_check_bt_perm">Bluetooth permissions granted</string>
+    <string name="health_check_nearby_perm">Nearby devices permission granted</string>
+    <string name="health_check_location_perm">Location permission granted</string>
+    <string name="health_check_notification_perm">Notification permission granted</string>
+    <string name="health_check_battery_opt">Battery optimization disabled</string>
+    <string name="health_check_btn_bt">Bluetooth</string>
+    <string name="health_check_btn_location">Location</string>
+    <string name="health_check_btn_permissions">Permissions</string>
+    <string name="health_check_btn_notifications">Notifications</string>
+    <string name="health_check_btn_battery">Battery</string>
+
+    <!-- Settings Basic / Advanced & Venue Templates -->
+    <string name="settings_section_basic">Basic</string>
+    <string name="settings_section_advanced">Advanced</string>
+    <string name="settings_advanced_subtitle">Calibration, radio sources, clustering weights &amp; group mode</string>
+    <string name="settings_venue_template_title">Venue Template</string>
+    <string name="settings_venue_template_hint">Loads recommended scan window, dwell filter, and range preset.</string>
+
+    <!-- History Screen -->
+    <string name="history_summary_average">Average</string>
+    <string name="history_summary_peak">Peak</string>
+    <string name="history_summary_quietest">Quietest</string>
+    <string name="history_day_today">Today</string>
+    <string name="history_day_yesterday">Yesterday</string>
+    <string name="history_empty_day_switch_week">No snapshots in the last 24 hours. Switch to Week above to view older history.</string>
+
+    <!-- Proximity Map & Demo Mode -->
+    <string name="insights_proximity_map_title">Proximity Map</string>
+    <string name="insights_proximity_map_disclaimer">Approximate signal proximity only — rings reflect RSSI strength, not exact physical location or direction.</string>
+    <string name="insights_proximity_ring_near">Near</string>
+    <string name="insights_proximity_ring_mid">Mid</string>
+    <string name="insights_proximity_ring_far">Far</string>
+    <string name="insights_proximity_you">You</string>
+    <string name="insights_proximity_empty">No detected people yet. Start scanning or enable Demo mode in Settings.</string>
+    <string name="demo_banner_badge">DEMO</string>
+    <string name="demo_banner_message">Demo mode active — showing simulated tracks</string>
+    <string name="settings_demo_mode_title">Demo mode (simulated tracks)</string>
+    <string name="info_settings_demo_mode_title">Demo Mode</string>
+    <string name="info_settings_demo_mode_body">Feeds simulated BLE phone, watch, earbud, laptop, tracker, and static TV sightings directly into the estimation pipeline so you can demonstrate CrowdSense without real devices nearby.</string>
 </resources>

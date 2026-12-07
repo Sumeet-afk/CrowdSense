@@ -7,10 +7,12 @@ import com.crowdsense.domain.model.CalibrationFitResult
 import com.crowdsense.domain.model.CalibrationSample
 import com.crowdsense.domain.model.DeviceClass
 import com.crowdsense.domain.model.GroupModeStatus
+import com.crowdsense.domain.model.HistoryRetention
 import com.crowdsense.domain.model.RangePreset
 import com.crowdsense.domain.model.ScanSettings
 import com.crowdsense.domain.model.ThemeMode
 import com.crowdsense.domain.model.VenueProfile
+import com.crowdsense.domain.model.VenueTemplate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -86,6 +88,18 @@ class SettingsViewModel @Inject constructor(
         it.copy(rangePreset = preset)
     }
 
+    fun applyVenueTemplate(template: VenueTemplate) {
+        update {
+            it.copy(
+                scanWindowSeconds = template.scanWindowSeconds,
+                dwellSeconds = template.dwellSeconds,
+                rangePreset = template.rangePreset
+            )
+        }
+        statusMessage.value = "Applied ${template.label} template " +
+            "(${template.scanWindowSeconds}s window, ${template.dwellSeconds}s dwell, ${template.rangePreset.label})"
+    }
+
     fun updateCustomRssi(thresholdDbm: Int) = update {
         it.copy(rangePreset = RangePreset.CUSTOM, customRssiThresholdDbm = thresholdDbm.coerceIn(-100, -40))
     }
@@ -98,6 +112,7 @@ class SettingsViewModel @Inject constructor(
     fun toggleShowGroupBreakdown(show: Boolean) = update { it.copy(showGroupBreakdown = show) }
     fun toggleGroupMode(enabled: Boolean) = update { it.copy(groupModeEnabled = enabled) }
     fun toggleLearningMode(enabled: Boolean) = update { it.copy(learningModeEnabled = enabled) }
+    fun toggleDemoMode(enabled: Boolean) = update { it.copy(demoModeEnabled = enabled) }
 
     fun updateAttachThreshold(threshold: Double) = update {
         it.copy(attachThreshold = threshold.coerceIn(0.3, 0.95))
@@ -114,6 +129,16 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateThemeMode(mode: ThemeMode) = update { it.copy(themeMode = mode) }
+
+    fun updateHistoryRetention(retention: HistoryRetention) = update {
+        it.copy(historyRetention = retention)
+    }
+
+    fun replayWalkthrough() {
+        viewModelScope.launch {
+            repository.setWalkthroughCompleted(false)
+        }
+    }
 
     fun selectVenue(venueId: String) = update {
         calibrationSamples.value = emptyList()

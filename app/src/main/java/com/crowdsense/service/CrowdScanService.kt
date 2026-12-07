@@ -132,9 +132,11 @@ class CrowdScanService : Service() {
         )
 
         val title = if (estimate.manualOverrideCount != null) {
-            "CrowdSense: ${estimate.manualOverrideCount} people (manual)"
+            val word = if (estimate.manualOverrideCount == 1) "person" else "people"
+            "CrowdSense: ${estimate.manualOverrideCount} $word (manual)"
         } else {
-            "CrowdSense: ~${estimate.estimatedPeople} (${estimate.intervalLow}–${estimate.intervalHigh}) people"
+            val word = if (estimate.estimatedPeople == 1) "person" else "people"
+            "CrowdSense: ~${estimate.estimatedPeople} (${estimate.intervalLow}–${estimate.intervalHigh}) $word"
         }
         val body = "${estimate.densityLevel.label} • ${estimate.confidence.label} confidence • ${estimate.breakdown.activeInRangeTrackCount} active tracks"
 

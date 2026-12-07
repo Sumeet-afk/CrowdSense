@@ -14,6 +14,7 @@ import com.crowdsense.data.local.VenueProfileDao
 import com.crowdsense.data.local.VenueProfileEntity
 import com.crowdsense.data.scanner.BleScanner
 import com.crowdsense.data.scanner.ClassicBluetoothScanner
+import com.crowdsense.data.scanner.DemoSimulator
 import com.crowdsense.data.scanner.WifiScanner
 import com.crowdsense.domain.model.CalibrationFitResult
 import com.crowdsense.domain.model.CalibrationSample
@@ -79,6 +80,7 @@ class CrowdRepository @Inject constructor(
     private val pipelineMutex = Mutex()
 
     val consentAccepted: Flow<Boolean> = preferencesStorage.consentAccepted
+    val walkthroughCompleted: Flow<Boolean> = preferencesStorage.walkthroughCompleted
     val settings: StateFlow<ScanSettings> = preferencesStorage.settings.stateIn(
         scope = repoScope,
         started = SharingStarted.Eagerly,
@@ -117,6 +119,17 @@ class CrowdRepository @Inject constructor(
         repoScope.launch {
             ensureDefaultVenueExists()
             refreshRadioStatus()
+            pruneExpiredHistory()
+            syncIdleEstimateWithActiveVenue()
+            if (preferencesStorage.settings.first().demoModeEnabled) {
+                startDemoSimulation()
+            }
+        }
+        repoScope.launch {
+            while (isActive) {
+                delay(24L * 60L * 60L * 1000L)
+                pruneExpiredHistory()
+            }
         }
     }
 
@@ -124,14 +137,39 @@ class CrowdRepository @Inject constructor(
         preferencesStorage.setConsentAccepted(accepted)
     }
 
+    suspend fun setWalkthroughCompleted(completed: Boolean) {
+        preferencesStorage.setWalkthroughCompleted(completed)
+    }
+
     suspend fun updateSettings(transform: (ScanSettings) -> ScanSettings) {
-        val updated: ScanSettings
+        val previous = settings.value
         preferencesStorage.updateSettings(transform)
-        updated = preferencesStorage.settings.first()
-        groupModeManager.setEnabled(updated.groupModeEnabled && _isScanning.value)
+        val updated = preferencesStorage.settings.first()
+        groupModeManager.setEnabled(updated.groupModeEnabled && _isScanning.value && !updated.demoModeEnabled)
+        if (updated.historyRetention != previous.historyRetention) {
+            pruneExpiredHistory()
+        }
+        if (updated.demoModeEnabled && !previous.demoModeEnabled) {
+            stopScanning()
+            startDemoSimulation()
+        } else if (!updated.demoModeEnabled && previous.demoModeEnabled) {
+            stopScanning()
+            pipelineMutex.withLock {
+                pipeline.reset()
+            }
+            _chartHistory.value = emptyList()
+            _pipelineResult.value = emptyPipelineResult()
+            syncIdleEstimateWithActiveVenue()
+        } else if (!_isScanning.value) {
+            syncIdleEstimateWithActiveVenue()
+        }
     }
 
     fun startScanning() {
+        if (settings.value.demoModeEnabled) {
+            startDemoSimulation()
+            return
+        }
         if (_isScanning.value) return
         // Rotate session salt on every start so individuals can never be tracked across sessions
         addressHasher.rotateSalt()
@@ -234,6 +272,45 @@ class CrowdRepository @Inject constructor(
         }
     }
 
+    fun startDemoSimulation() {
+        if (_isScanning.value) return
+        _isScanning.value = true
+        scanJob?.cancel()
+        scanJob = repoScope.launch {
+            pipelineMutex.withLock {
+                pipeline.reset()
+                val seedNow = System.currentTimeMillis()
+                val seedSettings = settings.value
+                // Pre-seed 10 seconds of sightings so the dwell filter passes immediately in Demo mode
+                for (offsetMs in 10_000L downTo 2_000L step 2_000L) {
+                    val t = seedNow - offsetMs
+                    for (sighting in DemoSimulator.generateSightings(t)) {
+                        pipeline.ingest(sighting, seedSettings)
+                    }
+                }
+            }
+
+            while (isActive) {
+                val nowMs = System.currentTimeMillis()
+                val s = settings.value
+                val activeVenue = getActiveVenueProfile(s.activeVenueId)
+                val result = pipelineMutex.withLock {
+                    for (sighting in DemoSimulator.generateSightings(nowMs)) {
+                        pipeline.ingest(sighting, s)
+                    }
+                    pipeline.evaluate(nowMs, s, activeVenue)
+                }
+                _pipelineResult.value = result
+
+                val cutoff = nowMs - 10 * 60_000L
+                _chartHistory.value = (_chartHistory.value + result.estimate)
+                    .filter { it.timestampMs >= cutoff }
+
+                delay(1_000L)
+            }
+        }
+    }
+
     fun stopScanning() {
         _isScanning.value = false
         scanJob?.cancel()
@@ -288,9 +365,13 @@ class CrowdRepository @Inject constructor(
             coverage = fit.fittedCoverage,
             coverageUncertainty = fit.coverageUncertainty,
             isCalibrated = true,
+            calibrationSampleCount = fit.sampleCount,
             updatedAtMs = System.currentTimeMillis()
         )
         venueProfileDao.upsert(VenueProfileEntity.fromDomain(updated))
+        if (!_isScanning.value) {
+            syncIdleEstimateWithActiveVenue()
+        }
         return fit
     }
 
@@ -306,11 +387,15 @@ class CrowdRepository @Inject constructor(
             VenueProfileEntity.fromDomain(
                 activeVenue.copy(
                     coverage = newCoverage,
-                    isCalibrated = true,
+                    isCalibrated = activeVenue.isCalibrated,
+                    calibrationSampleCount = activeVenue.calibrationSampleCount,
                     updatedAtMs = System.currentTimeMillis()
                 )
             )
         )
+        if (!_isScanning.value) {
+            syncIdleEstimateWithActiveVenue()
+        }
         return newCoverage
     }
 
@@ -366,6 +451,25 @@ class CrowdRepository @Inject constructor(
 
     suspend fun getActiveVenueProfile(venueId: String): VenueProfile {
         return venueProfileDao.getById(venueId)?.toDomain() ?: defaultVenueProfile()
+    }
+
+    suspend fun pruneExpiredHistory() {
+        val retention = preferencesStorage.settings.first().historyRetention
+        val durationMs = retention.durationMs ?: return
+        val cutoffMs = System.currentTimeMillis() - durationMs
+        historyDao.deleteOlderThan(cutoffMs)
+    }
+
+    private suspend fun syncIdleEstimateWithActiveVenue() {
+        val venueId = preferencesStorage.settings.first().activeVenueId
+        val activeVenue = getActiveVenueProfile(venueId)
+        val current = _pipelineResult.value
+        _pipelineResult.value = current.copy(
+            estimate = current.estimate.copy(
+                coverageUsed = activeVenue.coverage,
+                coverageUncertainty = activeVenue.coverageUncertainty
+            )
+        )
     }
 
     private suspend fun ensureDefaultVenueExists() {

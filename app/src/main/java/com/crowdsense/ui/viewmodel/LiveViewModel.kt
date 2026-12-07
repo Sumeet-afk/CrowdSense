@@ -80,6 +80,14 @@ class LiveViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LiveUiState())
 
     fun toggleScanning(context: Context) {
+        if (uiState.value.settings.demoModeEnabled) {
+            if (uiState.value.isScanning) {
+                repository.stopScanning()
+            } else {
+                repository.startDemoSimulation()
+            }
+            return
+        }
         if (uiState.value.isScanning) {
             CrowdScanService.stop(context)
         } else {
