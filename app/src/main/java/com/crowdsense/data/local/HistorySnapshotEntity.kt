@@ -23,7 +23,12 @@ data class HistorySnapshotEntity(
     val groupCount: Int,
     val wifiHotspotCount: Int,
     val wifiApCount: Int,
-    val venueId: String
+    val venueId: String,
+    val arrivals: Int = 0,
+    val departures: Int = 0,
+    val devicesPresent: Int = 0,
+    val scanActivePercent: Int = 100,
+    val sessionId: String = ""
 ) {
     fun parsePerClassCounts(): Map<DeviceClass, Int> {
         val result = mutableMapOf<DeviceClass, Int>()

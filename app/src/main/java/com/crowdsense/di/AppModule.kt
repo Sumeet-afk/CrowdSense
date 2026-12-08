@@ -6,6 +6,7 @@ import com.crowdsense.data.group.GroupModeManager
 import com.crowdsense.data.group.NearbyGroupModeManager
 import com.crowdsense.data.local.CrowdSenseDatabase
 import com.crowdsense.data.local.HistoryDao
+import com.crowdsense.data.local.ScanGapDao
 import com.crowdsense.data.local.VenueProfileDao
 import com.crowdsense.domain.pipeline.CalibrationManager
 import com.crowdsense.domain.pipeline.CrowdEstimator
@@ -33,7 +34,7 @@ object AppModule {
             context,
             CrowdSenseDatabase::class.java,
             "crowdsense.db"
-        ).addMigrations(CrowdSenseDatabase.MIGRATION_1_2)
+        ).addMigrations(CrowdSenseDatabase.MIGRATION_1_2, CrowdSenseDatabase.MIGRATION_2_3, CrowdSenseDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
@@ -42,6 +43,9 @@ object AppModule {
 
     @Provides
     fun provideVenueProfileDao(db: CrowdSenseDatabase): VenueProfileDao = db.venueProfileDao()
+
+    @Provides
+    fun provideScanGapDao(db: CrowdSenseDatabase): ScanGapDao = db.scanGapDao()
 
     @Provides
     @Singleton

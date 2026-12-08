@@ -13,6 +13,10 @@ import com.crowdsense.domain.model.DeviceClass
 import com.crowdsense.domain.model.HistoryRetention
 import com.crowdsense.domain.model.RangePreset
 import com.crowdsense.domain.model.ScanSettings
+import com.crowdsense.domain.model.ScanSchedule
+import com.crowdsense.domain.model.DaySchedule
+import java.time.DayOfWeek
+import java.time.LocalTime
 import com.crowdsense.domain.model.ThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +25,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.crowdSenseDataStore: DataStore<Preferences> by preferencesDataStore(name = "crowdsense_prefs")
+
+private fun readSchedule(autoStart: Boolean, encoded: String?): ScanSchedule {
+    val days = DayOfWeek.entries.associateWith { DaySchedule() }.toMutableMap()
+    encoded.orEmpty().split(";").filter { it.isNotBlank() }.forEach { row ->
+        val parts = row.split(",")
+        if (parts.size == 4) runCatching {
+            val day = DayOfWeek.of(parts[0].toInt())
+            days[day] = DaySchedule(parts[1].toBoolean(), LocalTime.parse(parts[2]), LocalTime.parse(parts[3]))
+        }
+    }
+    return ScanSchedule(autoStart, days)
+}
 
 @Singleton
 class PreferencesStorage @Inject constructor(
@@ -48,6 +64,11 @@ class PreferencesStorage @Inject constructor(
         val HAS_MANUAL_OVERRIDE = booleanPreferencesKey("has_manual_override")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val HISTORY_RETENTION = stringPreferencesKey("history_retention")
+        val AUTO_START_ENABLED = booleanPreferencesKey("auto_start_enabled")
+        val SCHEDULE_DAYS = stringPreferencesKey("schedule_days")
+        val SCHEDULE_TIP_SEEN = booleanPreferencesKey("schedule_tip_seen")
+        val AUTO_EXPORT_DAILY = booleanPreferencesKey("auto_export_daily")
+        val REPORT_FOLDER_URI = stringPreferencesKey("report_folder_uri")
         val ACTIVE_VENUE_ID = stringPreferencesKey("active_venue_id")
         val PROB_PHONE = doublePreferencesKey("prob_phone")
         val PROB_WEARABLE = doublePreferencesKey("prob_wearable")
@@ -110,6 +131,10 @@ class PreferencesStorage @Inject constructor(
             manualHeadcountOverride = manualOverride,
             themeMode = themeMode,
             historyRetention = historyRetention,
+            scanSchedule = readSchedule(prefs[Keys.AUTO_START_ENABLED] ?: false, prefs[Keys.SCHEDULE_DAYS]),
+            scheduleTipSeen = prefs[Keys.SCHEDULE_TIP_SEEN] ?: false,
+            autoExportDailyReport = prefs[Keys.AUTO_EXPORT_DAILY] ?: false,
+            reportFolderUri = prefs[Keys.REPORT_FOLDER_URI],
             activeVenueId = prefs[Keys.ACTIVE_VENUE_ID] ?: "default",
             classExistenceProbs = probs
         )
@@ -154,6 +179,10 @@ class PreferencesStorage @Inject constructor(
                 historyRetention = prefs[Keys.HISTORY_RETENTION]?.let { name ->
                     HistoryRetention.entries.firstOrNull { it.name == name }
                 } ?: HistoryRetention.DAYS_30,
+                scanSchedule = readSchedule(prefs[Keys.AUTO_START_ENABLED] ?: false, prefs[Keys.SCHEDULE_DAYS]),
+            scheduleTipSeen = prefs[Keys.SCHEDULE_TIP_SEEN] ?: false,
+            autoExportDailyReport = prefs[Keys.AUTO_EXPORT_DAILY] ?: false,
+            reportFolderUri = prefs[Keys.REPORT_FOLDER_URI],
                 activeVenueId = prefs[Keys.ACTIVE_VENUE_ID] ?: "default",
                 classExistenceProbs = mapOf(
                     DeviceClass.PHONE to (prefs[Keys.PROB_PHONE] ?: 0.95),
@@ -188,6 +217,13 @@ class PreferencesStorage @Inject constructor(
             }
             prefs[Keys.THEME_MODE] = next.themeMode.name
             prefs[Keys.HISTORY_RETENTION] = next.historyRetention.name
+            prefs[Keys.AUTO_START_ENABLED] = next.scanSchedule.autoStartEnabled
+            prefs[Keys.SCHEDULE_TIP_SEEN] = next.scheduleTipSeen
+            prefs[Keys.SCHEDULE_DAYS] = next.scanSchedule.days.entries.joinToString(";") { (day, value) ->
+                "${day.value},${value.enabled},${value.startTime},${value.stopTime}"
+            }
+            prefs[Keys.AUTO_EXPORT_DAILY] = next.autoExportDailyReport
+            next.reportFolderUri?.let { prefs[Keys.REPORT_FOLDER_URI] = it } ?: prefs.remove(Keys.REPORT_FOLDER_URI)
             prefs[Keys.ACTIVE_VENUE_ID] = next.activeVenueId
             prefs[Keys.PROB_PHONE] = next.classExistenceProbs[DeviceClass.PHONE] ?: 0.95
             prefs[Keys.PROB_WEARABLE] = next.classExistenceProbs[DeviceClass.WEARABLE] ?: 0.70

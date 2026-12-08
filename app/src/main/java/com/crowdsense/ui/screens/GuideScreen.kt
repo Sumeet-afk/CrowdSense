@@ -52,7 +52,8 @@ private val quickStartItems = listOf(
     GuideItemRes(R.string.guide_qs_2_title, R.string.guide_qs_2_body),
     GuideItemRes(R.string.guide_qs_3_title, R.string.guide_qs_3_body),
     GuideItemRes(R.string.guide_qs_4_title, R.string.guide_qs_4_body),
-    GuideItemRes(R.string.guide_qs_5_title, R.string.guide_qs_5_body)
+    GuideItemRes(R.string.guide_qs_5_title, R.string.guide_qs_5_body),
+    GuideItemRes(R.string.guide_qs_full_day_title, R.string.guide_qs_full_day_body)
 )
 
 private val glossaryItems = listOf(
@@ -67,7 +68,14 @@ private val glossaryItems = listOf(
     GuideItemRes(R.string.glossary_hotspot_term, R.string.glossary_hotspot_def),
     GuideItemRes(R.string.glossary_mac_rotation_term, R.string.glossary_mac_rotation_def),
     GuideItemRes(R.string.glossary_baseline_term, R.string.glossary_baseline_def),
-    GuideItemRes(R.string.glossary_calibration_term, R.string.glossary_calibration_def)
+    GuideItemRes(R.string.glossary_calibration_term, R.string.glossary_calibration_def),
+    GuideItemRes(R.string.glossary_oem_autostart_term, R.string.glossary_oem_autostart_def),
+    GuideItemRes(R.string.glossary_schedule_term, R.string.glossary_schedule_def),
+    GuideItemRes(R.string.glossary_charger_term, R.string.glossary_charger_def),
+    GuideItemRes(R.string.glossary_unrestricted_term, R.string.glossary_unrestricted_def),
+    GuideItemRes(R.string.glossary_exact_alarm_term, R.string.glossary_exact_alarm_def),
+    GuideItemRes(R.string.glossary_auto_export_term, R.string.glossary_auto_export_def),
+    GuideItemRes(R.string.glossary_retention_term, R.string.glossary_retention_def)
 )
 
 private val faqItems = listOf(

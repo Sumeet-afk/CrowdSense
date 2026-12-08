@@ -208,7 +208,7 @@ private fun CrowdSenseRoot(
             ) {
                 composable(CrowdTab.LIVE.route) {
                     val vm: LiveViewModel = hiltViewModel()
-                    LiveScreen(viewModel = vm)
+                    LiveScreen(viewModel = vm, onOpenGuide = { navController.navigate(GUIDE_ROUTE) })
                 }
                 composable(CrowdTab.INSIGHTS.route) {
                     val vm: InsightsViewModel = hiltViewModel()

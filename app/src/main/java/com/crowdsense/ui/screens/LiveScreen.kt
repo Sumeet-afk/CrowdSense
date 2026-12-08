@@ -94,7 +94,8 @@ import java.util.Locale
 @Composable
 fun LiveScreen(
     viewModel: LiveViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenGuide: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -143,7 +144,9 @@ fun LiveScreen(
         SetupHealthCheckCard(
             radioStatus = state.radioStatus,
             includeGroupMode = state.settings.groupModeEnabled,
-            refreshKey = permissionVersion
+            refreshKey = permissionVersion,
+            autoStartEnabled = state.settings.scanSchedule.autoStartEnabled,
+            onOpenGuide = onOpenGuide
         )
 
         key(permissionVersion) {

@@ -39,6 +39,7 @@ class CrowdScanService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var observationJob: Job? = null
+    private var intervalStarted = false
 
     override fun onCreate() {
         super.onCreate()
@@ -53,6 +54,10 @@ class CrowdScanService : Service() {
             }
             ACTION_START, null -> {
                 startInForeground(repository.pipelineResult.value.estimate)
+                if (!intervalStarted) {
+                    intervalStarted = true
+                    repository.beginScanInterval()
+                }
                 repository.startScanning()
                 observeUpdates()
             }
@@ -63,6 +68,7 @@ class CrowdScanService : Service() {
     override fun onDestroy() {
         observationJob?.cancel()
         repository.stopScanning()
+        if (intervalStarted) repository.endScanInterval()
         serviceScope.cancel()
         super.onDestroy()
     }

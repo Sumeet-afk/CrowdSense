@@ -35,7 +35,8 @@ data class HistoryUiState(
     val snapshots: List<HistorySnapshotEntity> = emptyList(),
     val totalSnapshotCount: Int = 0,
     val summary: HistorySummary? = null,
-    val message: String? = null
+    val message: String? = null,
+    val hasScanGaps: Boolean = false
 )
 
 @HiltViewModel
@@ -49,8 +50,9 @@ class HistoryViewModel @Inject constructor(
     val uiState: StateFlow<HistoryUiState> = combine(
         repository.historySnapshots,
         selectedRange,
-        message
-    ) { allSnapshots, range, msg ->
+        message,
+        repository.scanGaps
+    ) { allSnapshots, range, msg, gaps ->
         val cutoffMs = System.currentTimeMillis() - range.durationMs
         val filtered = allSnapshots.filter { it.timestampMs >= cutoffMs }
         val summary = if (filtered.isEmpty()) {
@@ -72,7 +74,8 @@ class HistoryViewModel @Inject constructor(
             snapshots = filtered,
             totalSnapshotCount = allSnapshots.size,
             summary = summary,
-            message = msg
+            message = msg,
+            hasScanGaps = gaps.isNotEmpty()
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState())
 

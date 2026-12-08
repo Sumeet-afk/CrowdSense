@@ -33,6 +33,10 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.app.TimePickerDialog
+import androidx.compose.ui.platform.LocalContext
+import java.time.DayOfWeek
+import java.time.LocalTime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -287,6 +291,45 @@ fun SettingsScreen(
             }
         }
 
+        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.schedule_title), style = MaterialTheme.typography.titleMedium)
+                    InfoIconButton(onClick = { activeInfoTopic = InfoTopic(R.string.info_schedule_title, R.string.info_schedule_body) })
+                }
+                if (!settings.scheduleTipSeen) {
+                    TextButton(onClick = viewModel::markScheduleTipSeen) { Text(stringResource(R.string.schedule_tip)) }
+                }
+                ToggleRow(
+                    label = stringResource(R.string.schedule_auto_start),
+                    checked = settings.scanSchedule.autoStartEnabled,
+                    onCheckedChange = viewModel::setAutoStart,
+                    onInfoClick = { activeInfoTopic = InfoTopic(R.string.info_unrestricted_title, R.string.info_unrestricted_body) }
+                )
+                InfoIconButton(onClick = { activeInfoTopic = InfoTopic(R.string.info_exact_alarm_title, R.string.info_exact_alarm_body) })
+                InfoIconButton(onClick = { activeInfoTopic = InfoTopic(R.string.info_charger_title, R.string.info_charger_body) })
+                val context = LocalContext.current
+                DayOfWeek.entries.forEach { day ->
+                    val item = settings.scanSchedule.days[day] ?: com.crowdsense.domain.model.DaySchedule()
+                    Column {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(dayLabel(day), Modifier.weight(1f))
+                            Switch(checked = item.enabled, onCheckedChange = { viewModel.setDayEnabled(day, it) })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(enabled = item.enabled, onClick = {
+                                TimePickerDialog(context, { _, h, m -> viewModel.setDayTime(day, true, LocalTime.of(h,m)) }, item.startTime.hour, item.startTime.minute, true).show()
+                            }) { Text(item.startTime.toString()) }
+                            OutlinedButton(enabled = item.enabled, onClick = {
+                                TimePickerDialog(context, { _, h, m -> viewModel.setDayTime(day, false, LocalTime.of(h,m)) }, item.stopTime.hour, item.stopTime.minute, true).show()
+                            }) { Text(item.stopTime.toString()) }
+                        }
+                    }
+                }
+                OutlinedButton(onClick = viewModel::copyMondayToAllDays) { Text(stringResource(R.string.schedule_copy_monday)) }
+            }
+        }
+
         // Appearance, History Retention & Privacy
         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -319,6 +362,12 @@ fun SettingsScreen(
                         }
                     )
                 }
+                ToggleRow(
+                    label = stringResource(R.string.auto_export_daily_title),
+                    checked = settings.autoExportDailyReport,
+                    onCheckedChange = viewModel::setAutoExportDaily,
+                    onInfoClick = { activeInfoTopic = InfoTopic(R.string.info_auto_export_title, R.string.info_auto_export_body) }
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HistoryRetention.entries.forEach { retention ->
                         FilterChip(
@@ -797,3 +846,15 @@ private fun ToggleRow(
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
+
+
+@Composable
+private fun dayLabel(day: DayOfWeek): String = stringResource(when (day) {
+    DayOfWeek.MONDAY -> R.string.schedule_monday
+    DayOfWeek.TUESDAY -> R.string.schedule_tuesday
+    DayOfWeek.WEDNESDAY -> R.string.schedule_wednesday
+    DayOfWeek.THURSDAY -> R.string.schedule_thursday
+    DayOfWeek.FRIDAY -> R.string.schedule_friday
+    DayOfWeek.SATURDAY -> R.string.schedule_saturday
+    DayOfWeek.SUNDAY -> R.string.schedule_sunday
+})

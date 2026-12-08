@@ -1,6 +1,8 @@
 package com.crowdsense.ui.components
 
 import android.Manifest
+import android.app.AlarmManager
+import android.net.Uri
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -63,6 +65,8 @@ fun SetupHealthCheckCard(
     radioStatus: RadioStatus,
     includeGroupMode: Boolean,
     refreshKey: Int,
+    autoStartEnabled: Boolean = false,
+    onOpenGuide: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -70,7 +74,8 @@ fun SetupHealthCheckCard(
         context = context,
         radioStatus = radioStatus,
         includeGroupMode = includeGroupMode,
-        refreshKey = refreshKey
+        refreshKey = refreshKey,
+        autoStartEnabled = autoStartEnabled
     )
 
     val failingCount = checks.count { !it.passed }
@@ -132,11 +137,11 @@ fun SetupHealthCheckCard(
                 ) {
                     HorizontalDivider()
                     checks.forEach { item ->
-                        HealthCheckRow(
-                            item = item,
-                            passColor = passColor,
-                            warnColor = warnColor
-                        )
+                        HealthCheckRow(item = item, passColor = passColor, warnColor = warnColor)
+                    }
+                    if (autoStartEnabled) {
+                        Text(stringResource(R.string.health_schedule_oem_note), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = onOpenGuide) { Text(stringResource(R.string.health_schedule_guide_link)) }
                     }
                 }
             }
@@ -203,7 +208,8 @@ private fun buildHealthChecks(
     context: Context,
     radioStatus: RadioStatus,
     includeGroupMode: Boolean,
-    refreshKey: Int
+    refreshKey: Int,
+    autoStartEnabled: Boolean
 ): List<HealthCheckItem> {
     val btPermGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         hasPermission(context, Manifest.permission.BLUETOOTH_SCAN) &&
@@ -235,7 +241,7 @@ private fun buildHealthChecks(
     val batteryOptimizationDisabled =
         powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
 
-    return listOf(
+    val checks = mutableListOf(
         HealthCheckItem(
             labelRes = R.string.health_check_bt_on,
             passed = radioStatus.bluetoothEnabled,
@@ -293,6 +299,23 @@ private fun buildHealthChecks(
             }
         )
     )
+    if (autoStartEnabled) {
+        val exactAlarmAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ((context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.canScheduleExactAlarms() == true)
+        checks += HealthCheckItem(
+            R.string.health_schedule_exact_alarm, exactAlarmAllowed, R.string.health_schedule_alarm_settings,
+            { launchSystemSettings(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).setData(Uri.parse("package:${context.packageName}"))) }
+        )
+        checks += HealthCheckItem(
+            R.string.health_schedule_notifications, notificationPermGranted, R.string.health_check_btn_notifications,
+            { launchSystemSettings(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+        )
+        checks += HealthCheckItem(
+            R.string.health_schedule_battery, batteryOptimizationDisabled, R.string.health_check_btn_battery,
+            { launchSystemSettings(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        )
+    }
+    return checks
 }
 
 private fun hasPermission(context: Context, permission: String): Boolean {

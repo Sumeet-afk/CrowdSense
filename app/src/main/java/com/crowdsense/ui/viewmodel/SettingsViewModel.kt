@@ -10,6 +10,10 @@ import com.crowdsense.domain.model.GroupModeStatus
 import com.crowdsense.domain.model.HistoryRetention
 import com.crowdsense.domain.model.RangePreset
 import com.crowdsense.domain.model.ScanSettings
+import com.crowdsense.domain.model.DaySchedule
+import com.crowdsense.domain.model.ScanSchedule
+import java.time.DayOfWeek
+import java.time.LocalTime
 import com.crowdsense.domain.model.ThemeMode
 import com.crowdsense.domain.model.VenueProfile
 import com.crowdsense.domain.model.VenueTemplate
@@ -132,6 +136,31 @@ class SettingsViewModel @Inject constructor(
 
     fun updateHistoryRetention(retention: HistoryRetention) = update {
         it.copy(historyRetention = retention)
+    }
+
+    fun setAutoExportDaily(enabled: Boolean) = update { it.copy(autoExportDailyReport = enabled) }
+    fun setReportFolder(uri: String?) = update { it.copy(reportFolderUri = uri) }
+
+    fun markScheduleTipSeen() = update { it.copy(scheduleTipSeen = true) }
+
+    fun setAutoStart(enabled: Boolean) = update { it.copy(scanSchedule = it.scanSchedule.copy(autoStartEnabled = enabled)) }
+
+    fun setDayEnabled(day: DayOfWeek, enabled: Boolean) = update {
+        it.copy(scanSchedule = it.scanSchedule.copy(days = it.scanSchedule.days + (day to (it.scanSchedule.days[day] ?: DaySchedule()).copy(enabled = enabled))))
+    }
+
+    fun setDayTime(day: DayOfWeek, start: Boolean, time: LocalTime) = update {
+        val current = it.scanSchedule.days[day] ?: DaySchedule()
+        val changed = if (start) current.copy(startTime = time) else current.copy(stopTime = time)
+        if (!changed.isValid()) {
+            statusMessage.value = "Stop time must be after start time"
+            it
+        } else it.copy(scanSchedule = it.scanSchedule.copy(days = it.scanSchedule.days + (day to changed)))
+    }
+
+    fun copyMondayToAllDays() = update {
+        val monday = it.scanSchedule.days[DayOfWeek.MONDAY] ?: DaySchedule()
+        it.copy(scanSchedule = it.scanSchedule.copy(days = DayOfWeek.entries.associateWith { monday }))
     }
 
     fun replayWalkthrough() {

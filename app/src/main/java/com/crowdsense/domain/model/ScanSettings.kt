@@ -26,9 +26,9 @@ enum class ThemeMode(val label: String) {
 }
 
 enum class HistoryRetention(val label: String, val durationMs: Long?) {
-    HOURS_24("24 hours", 24L * 60L * 60L * 1000L),
-    DAYS_7("7 days", 7L * 24L * 60L * 60L * 1000L),
     DAYS_30("30 days", 30L * 24L * 60L * 60L * 1000L),
+    DAYS_90("90 days", 90L * 24L * 60L * 60L * 1000L),
+    YEAR_1("1 year", 365L * 24L * 60L * 60L * 1000L),
     FOREVER("Forever", null)
 }
 
@@ -81,6 +81,10 @@ data class ScanSettings(
     val manualHeadcountOverride: Int? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val historyRetention: HistoryRetention = HistoryRetention.DAYS_30,
+    val scanSchedule: ScanSchedule = ScanSchedule(),
+    val scheduleTipSeen: Boolean = false,
+    val autoExportDailyReport: Boolean = false,
+    val reportFolderUri: String? = null,
     val activeVenueId: String = "default",
     val classExistenceProbs: Map<DeviceClass, Double> = defaultClassExistenceProbs(),
     val densityThresholds: DensityThresholds = DensityThresholds()

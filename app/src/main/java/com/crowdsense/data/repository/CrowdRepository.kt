@@ -9,6 +9,8 @@ import com.crowdsense.data.group.GroupModeManager
 import com.crowdsense.data.hash.AddressHasher
 import com.crowdsense.data.local.HistoryDao
 import com.crowdsense.data.local.HistorySnapshotEntity
+import com.crowdsense.data.local.ScanGapDao
+import com.crowdsense.data.local.ScanGapEntity
 import com.crowdsense.data.local.PreferencesStorage
 import com.crowdsense.data.local.VenueProfileDao
 import com.crowdsense.data.local.VenueProfileEntity
@@ -16,6 +18,7 @@ import com.crowdsense.data.scanner.BleScanner
 import com.crowdsense.data.scanner.ClassicBluetoothScanner
 import com.crowdsense.data.scanner.DemoSimulator
 import com.crowdsense.data.scanner.WifiScanner
+import com.crowdsense.service.ScanScheduler
 import com.crowdsense.domain.model.CalibrationFitResult
 import com.crowdsense.domain.model.CalibrationSample
 import com.crowdsense.domain.model.ClusterOutput
@@ -72,6 +75,7 @@ class CrowdRepository @Inject constructor(
     private val pipeline: CrowdPipeline,
     private val calibrationManager: CalibrationManager,
     private val historyDao: HistoryDao,
+    private val scanGapDao: ScanGapDao,
     private val venueProfileDao: VenueProfileDao,
     private val preferencesStorage: PreferencesStorage,
     private val groupModeManager: GroupModeManager
@@ -95,6 +99,20 @@ class CrowdRepository @Inject constructor(
         .stateIn(repoScope, SharingStarted.Eagerly, listOf(defaultVenueProfile()))
 
     val historySnapshots: Flow<List<HistorySnapshotEntity>> = historyDao.observeRecentSnapshots()
+    val scanGaps = scanGapDao.observeGaps()
+
+    fun beginScanInterval(nowMs: Long = System.currentTimeMillis()) {
+        repoScope.launch {
+            scanGapDao.getOpenInterval()?.let { open -> scanGapDao.close(open.id, nowMs, "unexpected_stop") }
+            scanGapDao.insert(ScanGapEntity(startMs = nowMs, endMs = null, reason = "active"))
+        }
+    }
+
+    fun endScanInterval(nowMs: Long = System.currentTimeMillis()) {
+        repoScope.launch {
+            scanGapDao.getOpenInterval()?.let { scanGapDao.close(it.id, nowMs, "clean_stop") }
+        }
+    }
     val groupModeStatus: StateFlow<GroupModeStatus> = groupModeManager.status
 
     private val _isScanning = MutableStateFlow(false)
@@ -145,6 +163,7 @@ class CrowdRepository @Inject constructor(
         val previous = settings.value
         preferencesStorage.updateSettings(transform)
         val updated = preferencesStorage.settings.first()
+        ScanScheduler(context).reschedule()
         groupModeManager.setEnabled(updated.groupModeEnabled && _isScanning.value && !updated.demoModeEnabled)
         if (updated.historyRetention != previous.historyRetention) {
             pruneExpiredHistory()
@@ -261,7 +280,8 @@ class CrowdRepository @Inject constructor(
                     // Persist 1-minute Room snapshot (aggregates only)
                     if (nowMs - lastSnapshotSavedMs >= 60_000L) {
                         lastSnapshotSavedMs = nowMs
-                        saveHistorySnapshot(result.estimate, activeVenue.id)
+                        val activePercent = (scanGapDao.activeDuration(nowMs - 60_000L, nowMs) / 600L).toInt().coerceIn(0, 100)
+                        saveHistorySnapshot(result.estimate, activeVenue.id, activePercent)
                     }
                 }
             } finally {
@@ -478,7 +498,7 @@ class CrowdRepository @Inject constructor(
         }
     }
 
-    private suspend fun saveHistorySnapshot(estimate: CrowdEstimate, venueId: String) {
+    private suspend fun saveHistorySnapshot(estimate: CrowdEstimate, venueId: String, activePercent: Int) {
         historyDao.insert(
             HistorySnapshotEntity(
                 timestampMs = estimate.timestampMs,
@@ -492,7 +512,8 @@ class CrowdRepository @Inject constructor(
                 groupCount = estimate.breakdown.groupCount,
                 wifiHotspotCount = estimate.breakdown.wifiHotspotCount,
                 wifiApCount = estimate.breakdown.wifiApCount,
-                venueId = venueId
+                venueId = venueId,
+                scanActivePercent = activePercent
             )
         )
     }
